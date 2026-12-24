@@ -7,7 +7,7 @@
 <section class="settings" id="settings">
 <div><label for="names">參賽教師姓名（每行一位，也可用逗號分隔；2–40 位）</label><textarea id="names" placeholder="王老師&#10;陳老師&#10;林老師"></textarea></div>
 <div class="buttons"><button class="secondary" id="load">確認名單</button><button class="secondary" id="demo">40 人試玩</button><button class="primary" id="start">🚣 開始抽獎</button></div>
-<div class="audio"><label>競賽配樂（選用）：<input id="musicFile" type="file" accept="audio/*"></label><label>冠軍歡呼（選用）：<input id="cheerFile" type="file" accept="audio/*"></label><button class="secondary" id="sound">🔊 音效開啟</button></div>
+<div class="audio"><label>競賽配樂（已內建，可換音檔）：<input id="musicFile" type="file" accept="audio/*"></label><label>冠軍歡呼（可匯入）：<input id="cheerFile" type="file" accept="audio/*"></label><button class="secondary" id="sound">🔊 音效開啟</button></div>
 </section>
 <div class="stats"><strong id="status" role="status">請輸入參賽名單</strong><span id="leader"></span><span><b id="count">0</b> 位選手　｜　<span id="time">0.0 秒</span></span></div>
 <section class="stage"><canvas id="game" width="1600" height="850" aria-label="聖誕划船比賽"></canvas><div id="celebrate" role="dialog" aria-labelledby="winnerName"><div class="medal"><div class="trophy">🏆</div><div class="ribbon">本場幸運冠軍</div><div class="winname" id="winnerName"></div><div class="prize">恭喜獲得獎金500元</div><button class="primary" id="next">🎁 下一場抽獎</button></div><div class="party" id="party"></div></div></section>
@@ -19,10 +19,10 @@ const types=['rock','vortex','log','rapid','waterfall','bird'];
 const labels={rock:'撞上巨石',vortex:'捲入漩渦',log:'漂流木',rapid:'激流加速',waterfall:'水浪阻礙',bird:'小鳥干擾',boost:'爆發加速',recover:'急起直追',slow:'減速'};
 const rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 let racers=[],H=850,pitch=60,scale=1,round=0,running=false,finished=false,raf=0,startAt=0,elapsed=0,sim=null,muted=false,loaded=false;
-const music=new Audio(),cheer=new Audio();music.loop=true;music.volume=.45;cheer.volume=.8;
-function fileAudio(input,a){let old=a.datasetUrl; if(old)URL.revokeObjectURL(old);a.pause();if(input.files[0]){a.datasetUrl=URL.createObjectURL(input.files[0]);a.src=a.datasetUrl;}else{a.removeAttribute('src');a.datasetUrl='';}}
+const music=new Audio(),cheer=new Audio();music.defaultSrc='race-music.mp3?v=20261224';music.src=music.defaultSrc;music.preload='auto';music.loop=true;music.volume=.55;cheer.volume=.8;
+function fileAudio(input,a){let old=a.datasetUrl; if(old)URL.revokeObjectURL(old);a.pause();if(input.files[0]){a.datasetUrl=URL.createObjectURL(input.files[0]);a.src=a.datasetUrl;}else{a.datasetUrl='';if(a.defaultSrc)a.src=a.defaultSrc;else a.removeAttribute('src');}}
 $('musicFile').onchange=e=>fileAudio(e.target,music);$('cheerFile').onchange=e=>fileAudio(e.target,cheer);
-function play(a){if(!muted&&a.datasetUrl){a.currentTime=0;a.play().catch(()=>{});}}
+function play(a){if(!muted&&(a.datasetUrl||a.defaultSrc)){a.currentTime=0;a.play().catch(()=>{if(a===music)$('status').textContent='比賽進行中｜配樂無法播放，請確認瀏覽器音量';});}}
 function stop(a){a.pause();a.currentTime=0}
 $('sound').onclick=()=>{muted=!muted;music.muted=cheer.muted=muted;$('sound').textContent=muted?'🔇 音效關閉':'🔊 音效開啟'};
 function names(){return $('names').value.split(/[\n,，、;；\t]+/).map(s=>s.trim()).filter(Boolean)}
