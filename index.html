@@ -1,31 +1,102 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大王國中聖誕歡樂 PARTY｜划船競賽</title>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>大王國中聖誕歡樂 PARTY 教師抽獎活動</title>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(140deg,#103c53,#092638);font-family:system-ui,"Noto Sans TC",sans-serif;color:#fff}.wrap{max-width:1100px;margin:auto}.head{text-align:center;color:#ffe29a}.head h1{margin:5px;font-size:clamp(26px,4vw,42px)}.panel{background:#fff;color:#18364b;border-radius:18px;padding:18px}.controls{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}label{font-weight:800;display:block;margin-bottom:7px}textarea{width:100%;height:90px;border:2px solid #cfdee5;border-radius:10px;padding:10px;font:inherit}.hint{font-size:13px;color:#567;margin-top:5px}.buttons{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:11px;padding:12px 15px;background:#197b96;color:white;font-weight:800;cursor:pointer}button.primary{background:#df5743}button:disabled{opacity:.5}.stage{margin-top:15px;border:4px solid #d9f2e9;border-radius:16px;overflow:hidden;background:#16728a}canvas{width:100%;display:block}.status{display:flex;justify-content:space-between;flex-wrap:wrap;margin-top:10px;font-weight:800}.winner{display:none;text-align:center;background:#ffedb0;color:#713b17;border-radius:15px;padding:18px;margin-top:14px}.winner h2{margin:0;font-size:clamp(28px,5vw,44px)}.prize{font-size:clamp(23px,4vw,34px);font-weight:1000;color:#bd342e;margin:8px}.foot{text-align:center;color:#c9e5eb;font-size:12px;margin:12px}@media(max-width:700px){.controls{grid-template-columns:1fr}button{flex:1}}
-</style></head><body><main class="wrap"><header class="head"><h1>🎄 大王國中聖誕歡樂 PARTY 🎅</h1><p>教師抽獎活動・歡樂划船競賽</p></header><section class="panel"><div class="controls"><div><label for="names">參賽者姓名（每行一位，也可用逗號分隔）</label><textarea id="names">王老師
-陳老師
-林老師
-張老師
-蔡老師
-吳老師</textarea><div class="hint">每場至少 2 人、最多 10 人；第一位衝過終點者立即獲勝。</div></div><div class="buttons"><button class="primary" id="start">🏁 開始比賽</button><button id="reset">重新設定</button><button id="sound">🔊 音效：開</button><button id="full">⛶ 全螢幕</button></div></div><div class="stage"><canvas id="race" width="1100" height="590"></canvas></div><div class="status"><span id="msg">準備好了嗎？選手就位！</span><span id="count">參賽選手：6 位</span></div><div class="winner" id="winner"><h2>🏆 冠軍出爐！</h2><div id="winnerName" style="font-size:32px;font-weight:1000"></div><div class="prize">🎁 恭喜獲得獎金 500 元 🎁</div><button class="primary" id="again">下一場抽獎</button></div></section><div class="foot">大王國中｜祝大家聖誕快樂、好運旺旺來！</div></main>
-<script>
-const c=document.getElementById('race'),x=c.getContext('2d'),$=id=>document.getElementById(id),W=1100,H=590,FIN=1010,palette=['#ed5555','#287fa4','#f6c84d','#88b96b','#a16bd0','#f18a3c','#45aa91','#ed72ae','#587e9b','#d99a3c'];
-let boats=[],running=false,done=false,last=0,clock=0,muted=false,audio=null,raf=0,confetti=[];
-function names(){return $('names').value.split(/[\n,，、;；]+/).map(s=>s.trim()).filter(Boolean)}
-function setup(){cancelAnimationFrame(raf);running=false;done=false;clock=0;confetti=[];boats=names().slice(0,10).map((n,i)=>({name:n,y:115+i*44,p:0,s:.000075+Math.random()*.00004,phase:Math.random()*8,color:palette[i]}));$('winner').style.display='none';$('msg').textContent='準備好了嗎？選手就位！';$('count').textContent='參賽選手：'+boats.length+' 位';draw(0)}
-function sound(f,d=.25,type='triangle',vol=.03,delay=0){if(muted)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume();let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d+.03)}catch(e){}}
-function music(){[392,494,587,494,440,523,659,523].forEach((f,i)=>sound(f,.22,'triangle',.018,i*.22))}
-function cheer(){[523,659,784,1046].forEach((f,i)=>sound(f,.5,'sawtooth',.05,i*.13))}
-function draw(t){x.clearRect(0,0,W,H);let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8dd9e7');g.addColorStop(.4,'#c3eee2');g.addColorStop(.41,'#238ca1');g.addColorStop(1,'#07516d');x.fillStyle=g;x.fillRect(0,0,W,H);
-x.fillStyle='#4b9b79';x.beginPath();x.moveTo(0,210);for(let a=0;a<=W;a+=60)x.lineTo(a,160+Math.sin(a*.012)*22);x.lineTo(W,245);x.lineTo(0,245);x.fill();
-for(let i=0;i<65;i++){let a=((i*173-t*.12)%(W+100)+W+100)%(W+100)-50,b=260+(i*47)%310;x.strokeStyle='rgba(230,255,255,.25)';x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(a+20,b-5,a+48,b);x.stroke()}
-for(let i=0;i<8;i++){let a=((i*183-t*.04)%(W+100)+W+100)%(W+100)-30,b=285+(i*63)%265;x.fillStyle='#8bb3a7';x.beginPath();x.ellipse(a,b,18,8,0,0,7);x.fill()}
-boats.forEach((b,i)=>{x.strokeStyle='rgba(255,255,255,.25)';x.setLineDash([9,10]);x.beginPath();x.moveTo(0,b.y+22);x.lineTo(W,b.y+22);x.stroke();x.setLineDash([]);boat(b,t)});
-x.fillStyle='#69452b';x.fillRect(FIN,72,12,480);x.fillRect(FIN-18,70,48,14);for(let i=0;i<6;i++){x.fillStyle=i%2?'#fff':'#252d35';x.fillRect(FIN-17+i*8,84,8,24)}x.save();x.translate(FIN+22,170);x.rotate(Math.PI/2);x.fillStyle='#fff';x.font='bold 26px sans-serif';x.textAlign='center';x.fillText('FINISH',0,0);x.restore();
-confetti.forEach(q=>{x.save();x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=q.col;x.fillRect(-4,-6,8,12);x.restore()})}
-function boat(b,t){let a=80+b.p*850,y=b.y+Math.sin(t*.008+b.phase)*2;x.save();x.translate(a,y);x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(0,28,42,7,0,0,7);x.fill();x.fillStyle=b.color;x.beginPath();x.moveTo(-40,12);x.quadraticCurveTo(0,34,40,12);x.lineTo(28,25);x.lineTo(-28,25);x.fill();x.strokeStyle='#70452d';x.lineWidth=4;x.beginPath();x.moveTo(-15,7);x.lineTo(19,24);x.moveTo(15,7);x.lineTo(-19,24);x.stroke();let arm=Math.sin(t*.014+b.phase)*7;x.strokeStyle='#f3c49b';x.lineWidth=6;x.lineCap='round';x.beginPath();x.moveTo(-4,-4);x.lineTo(-17+arm,15);x.moveTo(7,-4);x.lineTo(21-arm,15);x.stroke();x.fillStyle='#f3c49b';x.beginPath();x.arc(2,-14,12,0,7);x.fill();x.fillStyle='#26394a';x.beginPath();x.arc(2,-18,12,Math.PI,7);x.fill();x.fillStyle='#fff';x.font='bold 14px sans-serif';x.textAlign='center';x.fillText(b.name,0,-35);x.restore()}
-function loop(now){if(!running)return;let dt=Math.min(40,now-last);last=now;clock+=dt;boats.forEach(b=>{let boost=1+Math.sin(clock*.0014+b.phase)*.32+(Math.random()-.45)*.22;b.p+=b.s*dt*boost});let lead=boats.reduce((a,b)=>a.p>b.p?a:b);draw(clock);if(lead.p*850+80>=FIN-28){running=false;done=true;lead.p=(FIN-28-80)/850;draw(clock);$('winnerName').textContent=lead.name;$('winner').style.display='block';$('msg').textContent='比賽結束！恭喜冠軍！';cheer();for(let i=0;i<150;i++)confetti.push({x:Math.random()*W,y:-Math.random()*H,vx:(Math.random()-.5)*4,vy:2+Math.random()*4,r:Math.random()*6,col:palette[i%palette.length]});confettiLoop();return}raf=requestAnimationFrame(loop)}
-function confettiLoop(){if(!done)return;confetti=confetti.filter(q=>q.y<H+20);confetti.forEach(q=>{q.x+=q.vx;q.y+=q.vy;q.vy+=.08;q.r+=.08});draw(clock);raf=requestAnimationFrame(confettiLoop)}
-function start(){let n=names();if(n.length<2||n.length>10){alert('請輸入 2 至 10 位參賽者姓名！');return}setup();running=true;last=performance.now();$('msg').textContent='比賽開始！加油！';music();let timer=setInterval(()=>{if(!running){clearInterval(timer);return}music()},2200);raf=requestAnimationFrame(loop)}
-$('start').onclick=start;$('reset').onclick=setup;$('again').onclick=()=>{setup();start()};$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'🔇 音效：關':'🔊 音效：開';if(!muted&&running)music()};$('full').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};$('names').oninput=()=>$('count').textContent='參賽選手：'+names().length+' 位';setup();
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,"Microsoft JhengHei",sans-serif;background:#092d35;color:#f8f6e8}body{padding:12px}.app{max-width:1800px;margin:auto;min-height:calc(100vh - 24px);display:flex;flex-direction:column;gap:10px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#184d42;border:2px solid #e9c47a;border-radius:16px;padding:12px 18px}h1{margin:0;color:#fff0b9;font-size:clamp(18px,2.4vw,32px);letter-spacing:.02em}header p{margin:3px 0 0;color:#cce5d7;font-size:13px}.settings{padding:12px 16px;border:1px solid #54877f;background:#143f47;border-radius:14px;display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:12px;align-items:center}label{font-size:14px;font-weight:bold;display:block;color:#e3eee6}textarea{display:block;width:100%;height:72px;padding:9px;margin-top:5px;background:#f8f6ed;border:2px solid #b7c9b5;border-radius:8px;color:#20362f;font:15px system-ui;resize:vertical}.buttons,.audio,.stats{display:flex;flex-wrap:wrap;align-items:center;gap:8px}button{border:0;background:#e6c270;color:#23483b;font:800 14px system-ui;border-radius:9px;padding:10px 14px;cursor:pointer;box-shadow:0 3px 0 #0003}button.primary{background:#c93e3d;color:white}button.secondary{background:#306b65;color:#fff}button:disabled{opacity:.45;cursor:not-allowed}.audio{font-size:12px;color:#c8ddd8;grid-column:1/-1}.audio label{font-size:12px;color:#c8ddd8}.audio input{max-width:190px;color:#c8ddd8;font-size:12px}.stats{background:#17454a;border-radius:12px;padding:8px 14px;justify-content:space-between;min-height:40px}.stats strong{color:#ffe2a1}#leader{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:55%}.stage{position:relative;display:flex;flex:1;min-height:0;align-items:center;justify-content:center;overflow:hidden;background:#146b86;border:3px solid #c2e3d8;border-radius:15px}canvas{display:block;width:100%;height:auto;object-fit:contain;max-height:calc(100vh - 250px)}#celebrate{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#052c38b8;padding:18px;z-index:2}#celebrate.show{display:flex}.medal{width:min(760px,88%);text-align:center;background:radial-gradient(ellipse at top,#fffae4,#f9d98a 80%);color:#7b242b;border:8px solid #fff0be;outline:3px solid #b27b26;box-shadow:0 16px 80px #0007;border-radius:24px;padding:clamp(20px,4vw,55px)}.trophy{font-size:clamp(38px,8vw,100px);line-height:1}.ribbon{background:#b72c34;color:#fff0c6;padding:10px 18px;display:inline-block;border-radius:6px;letter-spacing:.16em;font-weight:900;margin:10px}.winname{font-size:clamp(36px,8vw,96px);font-weight:1000;color:#184d42;overflow-wrap:anywhere;line-height:1.16}.prize{font-size:clamp(23px,4vw,45px);font-weight:950;margin:14px 0 24px}.medal button{font-size:18px}.party{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}.party i{position:absolute;top:-20px;width:10px;height:17px;animation:fall var(--t) linear infinite;animation-delay:var(--d)}@keyframes fall{to{transform:translate(var(--x),110vh) rotate(780deg)}}.race-mode .settings{display:none}.race-mode .stage canvas{max-height:calc(100dvh - 120px)}.race-mode{height:calc(100dvh - 24px)}.app:fullscreen{height:100dvh;width:100vw;max-width:none;padding:8px;background:#092d35}.app:fullscreen canvas{max-height:calc(100dvh - 240px)}.app:fullscreen.race-mode canvas{max-height:calc(100dvh - 100px)}.app:fullscreen.race-mode{height:100dvh}.app:fullscreen .stage{flex:1;min-height:0}.hidden{display:none!important}@media(max-width:750px){body{padding:4px}.app{min-height:calc(100vh - 8px)}.settings{grid-template-columns:1fr}.audio{grid-column:auto}.stats{font-size:12px}header{padding:8px}header p{display:none}button{padding:8px 10px}.stage canvas{max-height:none}.race-mode{height:calc(100dvh - 8px)}}
+</style></head><body><main class="app" id="app">
+<header><div><h1>🎄 大王國中聖誕歡樂 PARTY 教師抽獎活動</h1><p>聖誕划船競速賽</p></div><button class="secondary" id="full">⛶ 全螢幕</button></header>
+<section class="settings" id="settings">
+<div><label for="names">參賽教師姓名（每行一位，也可用逗號分隔；2–40 位）</label><textarea id="names" placeholder="王老師&#10;陳老師&#10;林老師"></textarea></div>
+<div class="buttons"><button class="secondary" id="load">確認名單</button><button class="secondary" id="demo">40 人試玩</button><button class="primary" id="start">🚣 開始抽獎</button></div>
+<div class="audio"><label>競賽配樂（選用）：<input id="musicFile" type="file" accept="audio/*"></label><label>冠軍歡呼（選用）：<input id="cheerFile" type="file" accept="audio/*"></label><button class="secondary" id="sound">🔊 音效開啟</button></div>
+</section>
+<div class="stats"><strong id="status" role="status">請輸入參賽名單</strong><span id="leader"></span><span><b id="count">0</b> 位選手　｜　<span id="time">0.0 秒</span></span></div>
+<section class="stage"><canvas id="game" width="1600" height="850" aria-label="聖誕划船比賽"></canvas><div id="celebrate" role="dialog" aria-labelledby="winnerName"><div class="medal"><div class="trophy">🏆</div><div class="ribbon">本場幸運冠軍</div><div class="winname" id="winnerName"></div><div class="prize">恭喜獲得獎金500元</div><button class="primary" id="next">🎁 下一場抽獎</button></div><div class="party" id="party"></div></div></section>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id),c=$('game'),g=c.getContext('2d'),W=1600,START=85,FIN=1490,DT=.05;
+const palette=['#f9cf55','#eb6a52','#44c6ba','#8565c8','#e5a9d5','#58ace1','#f49b43','#84b54e','#f4e7c7','#d36683'];
+const types=['rock','vortex','log','rapid','waterfall','bird'];
+const labels={rock:'撞上巨石',vortex:'捲入漩渦',log:'漂流木',rapid:'激流加速',waterfall:'水浪阻礙',bird:'小鳥干擾',boost:'爆發加速',recover:'急起直追',slow:'減速'};
+const rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+let racers=[],H=850,pitch=60,scale=1,round=0,running=false,finished=false,raf=0,startAt=0,elapsed=0,sim=null,muted=false,loaded=false;
+const music=new Audio(),cheer=new Audio();music.loop=true;music.volume=.45;cheer.volume=.8;
+function fileAudio(input,a){let old=a.datasetUrl; if(old)URL.revokeObjectURL(old);a.pause();if(input.files[0]){a.datasetUrl=URL.createObjectURL(input.files[0]);a.src=a.datasetUrl;}else{a.removeAttribute('src');a.datasetUrl='';}}
+$('musicFile').onchange=e=>fileAudio(e.target,music);$('cheerFile').onchange=e=>fileAudio(e.target,cheer);
+function play(a){if(!muted&&a.datasetUrl){a.currentTime=0;a.play().catch(()=>{});}}
+function stop(a){a.pause();a.currentTime=0}
+$('sound').onclick=()=>{muted=!muted;music.muted=cheer.muted=muted;$('sound').textContent=muted?'🔇 音效關閉':'🔊 音效開啟'};
+function names(){return $('names').value.split(/[\n,，、;；\t]+/).map(s=>s.trim()).filter(Boolean)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function makeRacers(list){const shuffled=shuffle([...list]);pitch=clamp(710/list.length,27,112);H=Math.max(640,150+pitch*list.length);c.height=Math.ceil(H);scale=clamp(pitch/85,.31,1.05);
+ return shuffled.map((name,i)=>({name,lane:i,y:92+(i+.5)*pitch,color:palette[i%palette.length],phase:rand(0,7),p:0,rate:1,state:'',until:0,next:rand(.35,1.7),base:rand(.86,1.14),hazards:[.17,.38,.6,.79].map((p,j)=>({p:p+rand(-.07,.07),type:pick(types),used:false,hit:Math.random()<.87}))}));}
+function load(){if(running||finished)return false;const n=names();$('count').textContent=n.length;if(n.length<2||n.length>40){$('status').textContent='請輸入 2 至 40 位參賽者';return false}
+ racers=makeRacers(n);loaded=true;$('status').textContent='名單已確認，準備出發！';$('time').textContent='0.0 秒';$('leader').textContent='';draw(0);return true}
+function change(b,t,state,duration,target){b.state=state;b.until=t+duration;b.target=target;b.next=t+duration+rand(.1,.7)}
+function makeSimulation(rs){
+ const frames=[];let t=0,winner=-1,steps=0;const capture=()=>rs.map(b=>[b.p,b.state,b.rate]);frames.push(capture());
+ while(winner<0&&steps++<2400){
+  let prev=rs.map(b=>b.p);let fraction=2;
+  for(let i=0;i<rs.length;i++){const b=rs[i];
+   if(t>=b.until&&b.state){if(['slow','rock','vortex','log','waterfall','bird'].includes(b.state)&&Math.random()<.75){change(b,t,'recover',rand(1.05,2.4),rand(1.65,2.7))}else{b.state='';b.target=b.base}}
+   if(t>=b.next){const r=Math.random();if(r<.42)change(b,t,'boost',rand(.8,2.3),rand(1.65,2.8));else if(r<.74)change(b,t,'slow',rand(.6,1.75),rand(.17,.52));else{b.state='';b.target=rand(.7,1.25);b.next=t+rand(.65,1.9)}}
+   for(const h of b.hazards){if(!h.used&&b.p>=h.p){h.used=true;if(h.hit){if(h.type==='rapid')change(b,t,'rapid',rand(.8,1.5),rand(1.8,2.65));else change(b,t,h.type,rand(.65,1.65),rand(.12,.42));}}}
+   b.rate+=( (b.target??b.base)-b.rate)*Math.min(1,DT*5);
+   b.p+=b.rate*.042*DT;
+   if(b.p>=1){let f=(1-prev[i])/(b.p-prev[i]);if(f<fraction){fraction=f;winner=i}}
+  }
+  if(winner>=0){rs.forEach((b,i)=>{b.p=prev[i]+(b.p-prev[i])*fraction});rs[winner].p=1;t+=DT*fraction;}else t+=DT;
+  frames.push(capture())
+ }
+ if(winner<0)throw Error('Simulation exceeded safety bound');
+ return {frames,simDuration:t,duration:rand(18.8,21.2),winner};
+}
+function pos(p){return START+clamp(p,0,1)*(FIN+1-39*scale-START);}
+function oval(x,y,rx,ry,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()}
+function line(x1,y1,x2,y2,color,w=2){g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+function txt(s,x,y,size=18,col='#fff',align='center'){g.font='900 '+size+'px system-ui, "Microsoft JhengHei"';g.textAlign=align;g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y)}
+function rr(x,y,w,h,r,col){g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function tree(x,y,s,k){g.fillStyle='#654729';g.fillRect(x-4*s,y-24*s,8*s,28*s);for(let j=0;j<3;j++){g.fillStyle=['#1e6548','#287e54','#398d5d'][j];g.beginPath();g.moveTo(x,y-(78-j*17)*s);g.lineTo(x-(30-j*3)*s,y-(17-j*3)*s);g.lineTo(x+(30-j*3)*s,y-(17-j*3)*s);g.closePath();g.fill()}oval(x,y-39*s,3*s,3*s,k%2?'#ffd86e':'#e55558')}
+function scenery(t){
+ let river=g.createLinearGradient(0,0,0,H);river.addColorStop(0,'#3295aa');river.addColorStop(.5,'#197eab');river.addColorStop(1,'#166789');g.fillStyle=river;g.fillRect(0,0,W,H);
+ const top=65,bottom=H-35;g.fillStyle='#dcebd5';g.fillRect(0,0,W,top);g.fillRect(0,bottom,W,35);g.fillStyle='#6ca474';g.fillRect(0,0,W,10);g.fillRect(0,bottom+25,W,10);
+ for(let i=0;i<30;i++){let x=((i*62-t*34)%1850+1850)%1850-110;tree(x,63,.65+(i%3)*.13,i)}
+ for(let i=0;i<115;i++){const x=((i*157-t*(65+i%4*15))%1700+1700)%1700-50,y=top+((i*83)%(bottom-top));g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+18,y-5,x+40,y);g.strokeStyle='rgba(226,255,255,.23)';g.lineWidth=2;g.stroke()}
+ racers.forEach((r,i)=>{if(i%2===0){g.fillStyle='#ffffff08';g.fillRect(0,r.y-pitch/2,W,pitch)}g.strokeStyle='#dafff52b';g.setLineDash([8,15]);g.beginPath();g.moveTo(0,r.y+pitch/2);g.lineTo(W,r.y+pitch/2);g.stroke();g.setLineDash([])});
+ line(START,70,START,H-42,'#ffe5ae',3);txt('START',START,51,18,'#8b2e31');
+ // same physical finish line for all boats, gate columns fixed across the entire river.
+ for(let y=70,j=0;y<H-38;y+=13,j++){g.fillStyle=j%2?'#16343a':'#fff';g.fillRect(FIN-8,y,8,13);g.fillStyle=j%2?'#fff':'#16343a';g.fillRect(FIN,y,8,13)}
+ rr(FIN-66,14,132,36,7,'#76512e');txt('🏁 FINISH',FIN,32,19,'#fff0bd');rr(FIN-12,48,24,23,4,'#91613c');rr(FIN-12,H-39,24,25,4,'#91613c');
+}
+function hazard(h,r,t,p){const x=pos(h.p),s=clamp(scale*.95,.34,1),y=r.y+pitch*.15;g.save();g.translate(x,y);g.scale(s,s);
+ if(h.type==='rock'){oval(0,4,26,17,'#315a68');g.fillStyle='#7f8b8c';g.beginPath();g.moveTo(-23,8);g.lineTo(-15,-14);g.lineTo(5,-20);g.lineTo(24,-7);g.lineTo(25,11);g.closePath();g.fill();line(-14,-12,4,-17,'#c1c8bf',4)}
+ else if(h.type==='vortex'){g.rotate(t*4);for(let k=0;k<3;k++){g.beginPath();g.ellipse(0,0,8+k*10,6+k*8,0,0,5.6);g.strokeStyle=k===0?'#12475b':'#b3f3ee';g.lineWidth=5;g.stroke()}}
+ else if(h.type==='log'){g.rotate(.2);rr(-30,-8,60,16,6,'#925327');oval(26,0,6,8,'#e2b77c');line(-17,-3,18,-3,'#c88c57',2)}
+ else if(h.type==='rapid'||h.type==='waterfall'){for(let k=-1;k<=1;k++){g.beginPath();g.moveTo(-27,k*9);g.quadraticCurveTo(-8,k*9-10,6,k*9);g.quadraticCurveTo(20,k*9+9,29,k*9);g.strokeStyle=h.type==='rapid'?'#e5ffce':'#f3ffff';g.lineWidth=5;g.stroke()}}
+ else if(h.type==='bird'){let dive=clamp(1-Math.abs(h.p-p)/.12,0,1);g.translate(0,-25*(1-dive));oval(0,0,10,7,'#2c4546');const wing=7+Math.sin(t*15)*9;line(-3,0,-19,-wing,'#30474b',4);line(3,0,19,-wing,'#30474b',4);g.fillStyle='#ffc34b';g.beginPath();g.moveTo(10,-2);g.lineTo(18,2);g.lineTo(10,4);g.fill()}
+ g.restore()}
+function drawBoat(b,p,state,rate,t,rank){const xx=pos(p),yy=b.y+Math.sin(t*5+b.phase)*Math.min(2,pitch/15),s=scale,fast=['boost','recover','rapid'].includes(state),slow=state&&!fast;
+ g.save();g.translate(xx,yy+pitch*.17);g.scale(s,s);
+ if(fast){for(let k=0;k<4;k++)line(-55-k*4,-11+k*9,-93-k*6,-11+k*9,'#ffe6a3',3);oval(-45,11,35,5,'#ffffff95')}
+ for(let k=0;k<3;k++){g.beginPath();g.moveTo(-35-k*10,9+k*4);g.quadraticCurveTo(-47-k*10,4+k*3,-65-k*12,10+k*4);g.strokeStyle='#d6faff';g.lineWidth=3;g.stroke()}
+ g.save();if(state==='vortex')g.rotate(Math.sin(t*10)*.14);g.fillStyle='#7d482b';g.beginPath();g.moveTo(-38,1);g.quadraticCurveTo(-26,20,0,18);g.quadraticCurveTo(27,20,39,-2);g.lineTo(26,5);g.lineTo(-32,5);g.closePath();g.fill();rr(-30,1,60,6,3,b.color);
+ const phase=t*(fast?22:slow?5:13)+b.phase,arm=Math.sin(phase);g.save();g.translate(0,-4);g.rotate(arm*.08);rr(-7,-13,14,16,6,b.color);oval(0,-21,10,10,'#f1bc94');g.fillStyle='#c33439';g.beginPath();g.moveTo(-11,-25);g.lineTo(0,-42);g.lineTo(12,-25);g.fill();rr(-12,-28,24,5,2,'#fff0d9');oval(0,-42,4,4,'#fff0d9');oval(4,-21,1.7,1.8,'#263d40');
+ line(-5,-9,-16+arm*9,4,'#e8ab83',5);line(5,-9,15-arm*9,4,'#e8ab83',5);g.save();g.translate(14-arm*5,1);g.rotate(arm*.7);line(-22,-18,24,21,'#714927',4);oval(25,23,5,12,'#d7aa63');g.restore();g.restore();g.restore();g.restore();
+ const fs=pitch<40?14:18,labelH=pitch<40?15:22;g.font='900 '+fs+'px system-ui';const ww=clamp(g.measureText(b.name).width+16,42,190),lx=clamp(xx,ww/2+2,W-ww/2-2),ly=yy-pitch*.49;
+ rr(lx-ww/2,ly-labelH/2,ww,labelH,4,rank===1?'#ffda67':'#f4f4df');g.fillStyle='#173943';g.textAlign='center';g.textBaseline='middle';g.fillText(b.name,lx,ly,ww-8);
+ if(state){const ex=xx+Math.max(33,scale*47);if(pitch<40){txt(fast?'⚡':state==='bird'?'🐦':'💦',ex,yy+pitch*.17,15,fast?'#ffed70':'#fff')}else{rr(ex-4,yy-9,90,18,4,fast?'#ffdb67':'#c5eff6');txt(labels[state]||'',ex+41,yy,13,'#254349')}}
+}
+function draw(t,frame){scenery(t);const f=frame||racers.map(b=>[0,'',1]);const rank=[...racers.keys()].sort((a,b)=>f[b][0]-f[a][0]);const ranks=[];rank.forEach((id,i)=>ranks[id]=i+1);
+ racers.forEach((b,i)=>b.hazards.forEach(h=>hazard(h,b,t,f[i][0])));racers.forEach((b,i)=>drawBoat(b,...f[i],t,ranks[i]));
+ if(!racers.length){rr(W/2-310,H/2-65,620,125,18,'#123f4cee');txt('請匯入教師名單，準備出發！',W/2,H/2-16,36,'#fff0bb');txt('最多 40 位選手同時競速',W/2,H/2+30,24)}
+ return rank}
+function frameAt(q){const raw=q*sim.simDuration/DT;const i=Math.min(sim.frames.length-2,Math.floor(raw)),a=sim.frames[i],b=sim.frames[i+1];let frac=clamp(raw-i,0,1);if(i===sim.frames.length-2){const rem=sim.simDuration/DT-i;frac=clamp((raw-i)/Math.max(.000001,rem),0,1)}return a.map((v,k)=>[v[0]+(b[k][0]-v[0])*frac,v[1],v[2]+(b[k][2]-v[2])*frac])}
+function loop(now){if(!running)return;elapsed=(now-startAt)/1000;let q=clamp(elapsed/sim.duration,0,1),f=q>=1?sim.frames.at(-1):frameAt(q),rank=draw(elapsed,f);$('time').textContent=Math.min(elapsed,sim.duration).toFixed(1)+' 秒';$('leader').textContent='領先 '+rank.slice(0,3).map((id,i)=>['🥇','🥈','🥉'][i]+racers[id].name).join('　');
+ if(q>=1){finish(sim.winner);return}raf=requestAnimationFrame(loop)}
+function start(){if(running||finished)return;if(!load())return;sim=makeSimulation(racers);round++;running=true;finished=false;startAt=performance.now();$('app').classList.add('race-mode');$('status').textContent='第 '+round+' 場｜全力衝刺！';$('start').disabled=true;play(music);raf=requestAnimationFrame(loop)}
+function finish(id){running=false;finished=true;stop(music);play(cheer);$('status').textContent='🏁 冠軍衝線！';$('winnerName').textContent=racers[id].name;$('celebrate').classList.add('show');const party=$('party');party.textContent='';for(let i=0;i<100;i++){const el=document.createElement('i');el.style.left=rand(0,100)+'%';el.style.background=pick(palette);el.style.setProperty('--t',rand(2.4,5)+'s');el.style.setProperty('--d',rand(-4,0)+'s');el.style.setProperty('--x',rand(-160,160)+'px');party.append(el)}}
+function next(){cancelAnimationFrame(raf);stop(cheer);stop(music);running=false;finished=false;sim=null;$('celebrate').classList.remove('show');$('party').textContent='';$('app').classList.remove('race-mode');$('start').disabled=false;load()}
+$('load').onclick=load;$('start').onclick=start;$('next').onclick=next;$('demo').onclick=()=>{if(!running&&!finished){$('names').value=Array.from({length:40},(_,i)=>'測試老師'+String(i+1).padStart(2,'0')).join('\n');load()}};
+$('names').oninput=()=>{$('count').textContent=names().length;loaded=false};
+$('full').onclick=async()=>{try{if(!document.fullscreenElement)await $('app').requestFullscreen();else await document.exitFullscreen()}catch(e){$('status').textContent='可按 F11 進入瀏覽器全螢幕'}};document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'離開全螢幕':'⛶ 全螢幕'});
+draw(0);
 </script></body></html>
