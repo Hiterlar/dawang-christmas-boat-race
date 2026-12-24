@@ -7,7 +7,7 @@
 <section class="settings" id="settings">
 <div><label for="names">參賽教師姓名（每行一位，也可用逗號分隔；2–40 位）</label><textarea id="names" placeholder="王老師&#10;陳老師&#10;林老師"></textarea></div>
 <div class="buttons"><button class="secondary" id="load">確認名單</button><button class="secondary" id="demo">40 人試玩</button><button class="primary" id="start">🚣 開始抽獎</button></div>
-<div class="audio"><label>競賽配樂（已內建，可換音檔）：<input id="musicFile" type="file" accept="audio/*"></label><label>冠軍歡呼（可匯入）：<input id="cheerFile" type="file" accept="audio/*"></label><button class="secondary" id="sound">🔊 音效開啟</button></div>
+<div class="audio"><label>競賽配樂（已內建，可換音檔）：<input id="musicFile" type="file" accept="audio/*"></label><label>冠軍歡呼（已內建，可換音檔）：<input id="cheerFile" type="file" accept="audio/*"></label><button class="secondary" id="sound">🔊 音效開啟</button><a href="sfx/sources.txt" target="_blank" rel="noopener" style="color:#c8ddd8">音效來源</a></div>
 </section>
 <div class="stats"><strong id="status" role="status">請輸入參賽名單</strong><span id="leader"></span><span><b id="count">0</b> 位選手　｜　<span id="time">0.0 秒</span></span></div>
 <section class="stage"><canvas id="game" width="1600" height="850" aria-label="聖誕划船比賽"></canvas><div id="celebrate" role="dialog" aria-labelledby="winnerName"><div class="medal"><div class="trophy">🏆</div><div class="ribbon">本場幸運冠軍</div><div class="winname" id="winnerName"></div><div class="prize">恭喜獲得獎金500元</div><button class="primary" id="next">🎁 下一場抽獎</button></div><div class="party" id="party"></div></div></section>
@@ -20,11 +20,41 @@ const labels={rock:'撞上巨石',vortex:'捲入漩渦',log:'漂流木',rapid:'�
 const rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 let racers=[],H=850,pitch=60,scale=1,round=0,running=false,finished=false,raf=0,startAt=0,elapsed=0,sim=null,muted=false,loaded=false;
 const music=new Audio(),cheer=new Audio();music.defaultSrc='race-music.mp3?v=20261224';music.src=music.defaultSrc;music.preload='auto';music.loop=true;music.volume=.55;cheer.volume=.8;
+const effectMap={rock:'knock',log:'knock',vortex:'water',rapid:'water',waterfall:'splash',bird:'bird'};
+const sampleNames=['knock','water','splash','bird','cheer'],samples={},bytes={},buffers={},activeSources=new Set();
+let audioCtx=null,prevStates=[],lastEffect=-99,lastType={};
+for(const id of sampleNames){
+ const url='sfx/'+id+'.mp3?v=20261224-sfx';const a=new Audio();a.src=url;a.preload='auto';a.volume=id==='cheer'?.95:.82;samples[id]=a;
+ if(typeof fetch==='function')bytes[id]=fetch(url).then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()}).catch(()=>null);
+}
+function unlockEffects(){
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+ if(!audioCtx)audioCtx=new C();
+ audioCtx.resume().catch(()=>{});
+ for(const id of sampleNames){if(!buffers[id]&&bytes[id])bytes[id].then(b=>{if(b&&!buffers[id])audioCtx.decodeAudioData(b.slice(0)).then(v=>buffers[id]=v).catch(()=>{})});}
+ }catch(e){}
+}
+function playSample(id){
+ if(muted||!samples[id])return;
+ if(audioCtx&&audioCtx.state==='running'&&buffers[id]){
+  try{const node=audioCtx.createBufferSource(),gain=audioCtx.createGain();node.buffer=buffers[id];gain.gain.value=id==='cheer'?.95:.82;node.connect(gain);gain.connect(audioCtx.destination);activeSources.add(node);node.onended=()=>activeSources.delete(node);node.start();return;}catch(e){}
+ }
+ const a=samples[id];a.currentTime=0;a.play().catch(()=>{});
+}
+function stopSamples(){for(const node of activeSources){try{node.stop()}catch(e){}}activeSources.clear();for(const a of Object.values(samples))stop(a);}
+function obstacleAudio(f,rank,t){
+ const current=f.map(x=>x[1]);if(!muted&&t-lastEffect>=.55){
+  const id=rank.find(i=>effectMap[current[i]]&&current[i]!==prevStates[i]&&t-(lastType[effectMap[current[i]]]??-99)>=1.25);
+  if(id!==undefined){const e=effectMap[current[id]];playSample(e);lastEffect=t;lastType[e]=t;}
+ }
+ prevStates=current;
+}
+
 function fileAudio(input,a){let old=a.datasetUrl; if(old)URL.revokeObjectURL(old);a.pause();if(input.files[0]){a.datasetUrl=URL.createObjectURL(input.files[0]);a.src=a.datasetUrl;}else{a.datasetUrl='';if(a.defaultSrc)a.src=a.defaultSrc;else a.removeAttribute('src');}}
 $('musicFile').onchange=e=>fileAudio(e.target,music);$('cheerFile').onchange=e=>fileAudio(e.target,cheer);
 function play(a){if(!muted&&(a.datasetUrl||a.defaultSrc)){a.currentTime=0;a.play().catch(()=>{if(a===music)$('status').textContent='比賽進行中｜配樂無法播放，請確認瀏覽器音量';});}}
 function stop(a){a.pause();a.currentTime=0}
-$('sound').onclick=()=>{muted=!muted;music.muted=cheer.muted=muted;$('sound').textContent=muted?'🔇 音效關閉':'🔊 音效開啟'};
+$('sound').onclick=()=>{muted=!muted;music.muted=cheer.muted=muted;if(muted)stopSamples();$('sound').textContent=muted?'🔇 音效關閉':'🔊 音效開啟'};
 function names(){return $('names').value.split(/[\n,，、;；\t]+/).map(s=>s.trim()).filter(Boolean)}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function makeRacers(list){const shuffled=shuffle([...list]);pitch=clamp(710/list.length,27,112);H=Math.max(640,150+pitch*list.length);c.height=Math.ceil(H);scale=clamp(pitch/85,.31,1.05);
@@ -91,10 +121,10 @@ function draw(t,frame){scenery(t);const f=frame||racers.map(b=>[0,'',1]);const r
  return rank}
 function frameAt(q){const raw=q*sim.simDuration/DT;const i=Math.min(sim.frames.length-2,Math.floor(raw)),a=sim.frames[i],b=sim.frames[i+1];let frac=clamp(raw-i,0,1);if(i===sim.frames.length-2){const rem=sim.simDuration/DT-i;frac=clamp((raw-i)/Math.max(.000001,rem),0,1)}return a.map((v,k)=>[v[0]+(b[k][0]-v[0])*frac,v[1],v[2]+(b[k][2]-v[2])*frac])}
 function loop(now){if(!running)return;elapsed=(now-startAt)/1000;let q=clamp(elapsed/sim.duration,0,1),f=q>=1?sim.frames.at(-1):frameAt(q),rank=draw(elapsed,f);$('time').textContent=Math.min(elapsed,sim.duration).toFixed(1)+' 秒';$('leader').textContent='領先 '+rank.slice(0,3).map((id,i)=>['🥇','🥈','🥉'][i]+racers[id].name).join('　');
- if(q>=1){finish(sim.winner);return}raf=requestAnimationFrame(loop)}
-function start(){if(running||finished)return;if(!load())return;sim=makeSimulation(racers);round++;running=true;finished=false;startAt=performance.now();$('app').classList.add('race-mode');$('status').textContent='第 '+round+' 場｜全力衝刺！';$('start').disabled=true;play(music);raf=requestAnimationFrame(loop)}
-function finish(id){running=false;finished=true;stop(music);play(cheer);$('status').textContent='🏁 冠軍衝線！';$('winnerName').textContent=racers[id].name;$('celebrate').classList.add('show');const party=$('party');party.textContent='';for(let i=0;i<100;i++){const el=document.createElement('i');el.style.left=rand(0,100)+'%';el.style.background=pick(palette);el.style.setProperty('--t',rand(2.4,5)+'s');el.style.setProperty('--d',rand(-4,0)+'s');el.style.setProperty('--x',rand(-160,160)+'px');party.append(el)}}
-function next(){cancelAnimationFrame(raf);stop(cheer);stop(music);running=false;finished=false;sim=null;$('celebrate').classList.remove('show');$('party').textContent='';$('app').classList.remove('race-mode');$('start').disabled=false;load()}
+ if(q>=1){finish(sim.winner);return}obstacleAudio(f,rank,elapsed);raf=requestAnimationFrame(loop)}
+function start(){if(running||finished)return;if(!load())return;unlockEffects();stopSamples();prevStates=[];lastEffect=-99;lastType={};sim=makeSimulation(racers);round++;running=true;finished=false;startAt=performance.now();$('app').classList.add('race-mode');$('status').textContent='第 '+round+' 場｜全力衝刺！';$('start').disabled=true;play(music);raf=requestAnimationFrame(loop)}
+function finish(id){running=false;finished=true;stop(music);stopSamples();if(cheer.datasetUrl)play(cheer);else playSample('cheer');$('status').textContent='🏁 冠軍衝線！';$('winnerName').textContent=racers[id].name;$('celebrate').classList.add('show');const party=$('party');party.textContent='';for(let i=0;i<100;i++){const el=document.createElement('i');el.style.left=rand(0,100)+'%';el.style.background=pick(palette);el.style.setProperty('--t',rand(2.4,5)+'s');el.style.setProperty('--d',rand(-4,0)+'s');el.style.setProperty('--x',rand(-160,160)+'px');party.append(el)}}
+function next(){cancelAnimationFrame(raf);stop(cheer);stop(music);stopSamples();running=false;finished=false;sim=null;$('celebrate').classList.remove('show');$('party').textContent='';$('app').classList.remove('race-mode');$('start').disabled=false;load()}
 $('load').onclick=load;$('start').onclick=start;$('next').onclick=next;$('demo').onclick=()=>{if(!running&&!finished){$('names').value=Array.from({length:40},(_,i)=>'測試老師'+String(i+1).padStart(2,'0')).join('\n');load()}};
 $('names').oninput=()=>{$('count').textContent=names().length;loaded=false};
 $('full').onclick=async()=>{try{if(!document.fullscreenElement)await $('app').requestFullscreen();else await document.exitFullscreen()}catch(e){$('status').textContent='可按 F11 進入瀏覽器全螢幕'}};document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'離開全螢幕':'⛶ 全螢幕'});
